@@ -29,8 +29,16 @@ With Docker:
 - The program must be a Linux build, not a macOS or Windows one.
 - "GLIBC not found": set `TUISHOT_BASE` to the system that built the program, for
   example `ubuntu:24.04`.
-- Missing packages, such as Node.js: ask the user, then build an image `FROM` a
-  tuishot image (see `docker images tuishot`) and set `TUISHOT_IMAGE` to its name.
+- **Do not build an image for a missing program.** Put its Linux binary in
+  `workspace/bin/` and run it from there, for example `workspace/bin/glow`. Most Go
+  and Rust programs are a single file in their official releases. If you must
+  download it, ask the user once, and reuse it afterwards.
+- Build an image only when the program cannot run without system packages, such as
+  Node.js. First look for one already made (`docker images`). If there is none, ask
+  the user, build it `FROM` a tuishot image, and set `TUISHOT_IMAGE` to its name.
+- If you built an image for a test, ask the user at the end whether to delete it,
+  giving its name and size. If yes, run `docker rmi NAME`. Never delete an image you
+  did not build, and keep `tuishot` and `tuishot-playwright`: every test reuses them.
 
 ## Look at a screen
 

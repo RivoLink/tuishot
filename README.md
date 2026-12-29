@@ -77,8 +77,10 @@ tuishot case examples/colors --renderer playwright
 The container only sees the current folder, and only runs Linux programs.
 
 - **"GLIBC not found"**: set `TUISHOT_BASE` to the system that built the program.
-- **Missing packages**: build an image on top of tuishot, then set `TUISHOT_IMAGE`
-  to its name. Find the tag with `docker images tuishot`.
+- **Missing program**: put its Linux binary in the current folder, for example in
+  `workspace/bin/`. No new image is needed.
+- **Missing packages**, such as Node.js: build an image on top of tuishot, then set
+  `TUISHOT_IMAGE` to its name. Find the tag with `docker images tuishot`.
 
   ```dockerfile
   FROM tuishot:1234567890

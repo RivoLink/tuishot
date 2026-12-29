@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Run tuishot in Docker. Same arguments as tuishot.py.
+#
+# The current folder is shared with the container, at the same path.
+# Environment:
+#   TUISHOT_RENDERER     "playwright" to draw with xterm.js, same as --renderer
+#   TUISHOT_BASE         base image to build on (default debian:bookworm-slim)
+#   TUISHOT_IMAGE        use this ready-made image and do not build
+#   TUISHOT_BUILD_ARGS   extra options for "docker build"
+#   TUISHOT_DOCKER_ARGS  extra options for "docker run", such as -v or --network
+set -euo pipefail
+
+# On Windows, run this in WSL or Git Bash. Git Bash rewrites arguments such as
+# "/" before they reach docker, so turn that off and give docker C:/ paths.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+host_path() { # folder, as docker must see it: only Git Bash has "pwd -W"
+  (cd "$1" && { pwd -W 2>/dev/null || pwd; })
+}
+here=$(host_path "$(dirname "$0")")
+
+command -v docker >/dev/null || { echo "error: docker is not installed" >&2; exit 2; }
+
+# The Playwright renderer lives in a second, bigger image.
+renderer=${TUISHOT_RENDERER:-pillow}
+previous=
+for arg in "$@"; do
+  [ "$arg" = -- ] && break
+  [ "$previous" = --renderer ] && renderer=$arg
+  case $arg in --renderer=*) renderer=${arg#*=} ;; esac
+  previous=$arg
+done
+
+# A tag made from the given files and text, so any change gives a new image.
+tag() { # text, then files
+  { cat "${@:2}"; echo "$1"; } | cksum | cut -d' ' -f1
+}
+
+build() { # tag, then "docker build" arguments
+  docker image inspect "$1" >/dev/null 2>&1 && return
+  echo "building $1 (first run only)..." >&2
+  # shellcheck disable=SC2086
+  docker build -q ${TUISHOT_BUILD_ARGS:-} -t "$@" >&2 ||
+    { echo "error: cannot build the image" >&2; exit 2; }
+}
+
+image=${TUISHOT_IMAGE:-}
+if [ -z "$image" ]; then
+  base=${TUISHOT_BASE:-debian:bookworm-slim}
+  image=tuishot:$(tag "$base" "$here/Dockerfile" "$here/tuishot.py")
+  build "$image" --build-arg "BASE=$base" "$here"
+  if [ "$renderer" = playwright ]; then
+    base=$image
+    image=tuishot-playwright:$(tag "$base" "$here/Dockerfile.playwright")
+    build "$image" --build-arg "BASE=$base" -f "$here/Dockerfile.playwright" "$here"
+  fi
+fi
+
+# Your user id, so that the files written belong to you.
+# shellcheck disable=SC2086
+exec docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp -e "TUISHOT_RENDERER=$renderer" \
+  -v "$(host_path .):$PWD" -w "$PWD" ${TUISHOT_DOCKER_ARGS:-} "$image" "$@"

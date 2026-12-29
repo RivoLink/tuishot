@@ -1,0 +1,11 @@
+command = ["bash", "app.sh", "{program}"]
+cols = 30
+rows = 6
+steps = [{ wait = "Menu" }, { key = "j" }]
+style = [{ text = "> Save", reverse = true }]
+
+[before]
+program = "buggy"
+
+[after]
+program = "fixed"

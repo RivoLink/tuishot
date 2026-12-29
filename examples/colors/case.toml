@@ -1,0 +1,6 @@
+# Basic, 256 and 24-bit colors, styles and wide characters
+command = ["printf", "%b", "\\033[31mred\\033[0m \\033[38;5;208morange\\033[0m \\033[38;2;80;160;255mblue\\033[0m\\n\\033[1mbold\\033[0m \\033[3mitalic\\033[0m \\033[4munderline\\033[0m \\033[9mstrike\\033[0m \\033[7mreverse\\033[0m\\nwide: 東京 |\\n"]
+cols = 50
+rows = 4
+exit_status = 0
+style = [{ text = "bold", bold = true }, { text = "blue", fg = "#50a0ff" }]

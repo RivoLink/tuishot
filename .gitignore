@@ -1,0 +1,9 @@
+*.pyc
+__pycache__/
+
+workspace/
+node_modules/
+
+examples/*/*.png
+examples/*/*.txt
+examples/*/result.json

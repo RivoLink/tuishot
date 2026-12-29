@@ -30,9 +30,10 @@ for arg in "$@"; do
   previous=$arg
 done
 
-# A tag made from the given files and text, so any change gives a new image.
-tag() { # text, then files
-  { cat "${@:2}"; echo "$1"; } | cksum | cut -d' ' -f1
+# A tag made from the Dockerfile and its base, so the image is reused until one of
+# them changes.
+tag() { # base, Dockerfile
+  { cat "$2"; echo "$1"; } | cksum | cut -d' ' -f1
 }
 
 build() { # tag, then "docker build" arguments
@@ -46,7 +47,7 @@ build() { # tag, then "docker build" arguments
 image=${TUISHOT_IMAGE:-}
 if [ -z "$image" ]; then
   base=${TUISHOT_BASE:-debian:bookworm-slim}
-  image=tuishot:$(tag "$base" "$here/Dockerfile" "$here/tuishot.py")
+  image=tuishot:$(tag "$base" "$here/Dockerfile")
   build "$image" --build-arg "BASE=$base" "$here"
   if [ "$renderer" = playwright ]; then
     base=$image
@@ -55,7 +56,9 @@ if [ -z "$image" ]; then
   fi
 fi
 
-# Your user id, so that the files written belong to you.
+# Your user id, so that the files written belong to you. tuishot.py is shared, not
+# copied in the image, so a new version of it does not need a new image.
 # shellcheck disable=SC2086
 exec docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp -e "TUISHOT_RENDERER=$renderer" \
+  -v "$here/tuishot.py:/opt/tuishot/tuishot.py:ro" \
   -v "$(host_path .):$PWD" -w "$PWD" ${TUISHOT_DOCKER_ARGS:-} "$image" "$@"

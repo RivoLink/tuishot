@@ -164,7 +164,7 @@ def load_fonts():
         if regular.is_file():
             def font(suffix):
                 path = folder / f"DejaVuSansMono{suffix}.ttf"
-                return ImageFont.truetype(path if path.is_file() else regular, FONT_SIZE)
+                return ImageFont.truetype(str(path if path.is_file() else regular), FONT_SIZE)
             return {(False, False): font(""), (True, False): font("-Bold"),
                     (False, True): font("-Oblique"), (True, True): font("-BoldOblique")}
     raise CaptureError("DejaVu Sans Mono not found: install it or set FONT_DIR")
